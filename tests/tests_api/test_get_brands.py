@@ -123,3 +123,21 @@ class TestGetBrands:
                 f"У бренда {brand_name} есть повторяющиеся ID: "
                 f"{products_ids}"
             )
+
+    @allure.title("У каждого бренда есть непустое название")
+    def test_brands_have_valid_names(self, brands_service: BrandsService):
+        with allure.step("Получить список брендов"):
+            response = brands_service.get_brands()
+            brands = response.json()["brands"]
+
+        with allure.step("Проверить, что список брендов не пуст"):
+            assert brands, "Список брендов пуст"
+
+        with allure.step("Проверить названия всех брендов"):
+            for index, brand in enumerate(brands):
+                brand_name = brand.get("brand")
+
+                assert isinstance(brand_name, str) and brand_name.strip(), (
+                    f"Некорректное название бренда "
+                    f"с индексом {index}: {brand_name}"
+                )
