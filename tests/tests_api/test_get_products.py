@@ -9,6 +9,7 @@ import pytest
 @pytest.mark.products
 @pytest.mark.smoke
 @pytest.mark.api
+@pytest.mark.regress
 class TestGetProducts:
 
     @allure.title("Список товаров содержит поле products со списком")
