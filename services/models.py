@@ -1,3 +1,5 @@
+"""Модели ответов API на Pydantic 2."""
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -29,3 +31,17 @@ class ProductsResponse(BaseModel):
 
     responseCode: int
     products: list[Product]
+
+
+class Brand(BaseModel):
+    model_config = ConfigDict(strict=True)
+
+    id: int
+    brand: str
+
+
+class BrandsResponse(BaseModel):
+    model_config = ConfigDict(strict=True)
+
+    responseCode: int
+    brands: list[Brand]
