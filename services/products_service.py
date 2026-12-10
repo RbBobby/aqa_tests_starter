@@ -1,7 +1,7 @@
-
 import allure
 
 from services.api_client import ApiClient
+from services.models import ProductsResponse
 
 
 class ProductsService:
@@ -10,7 +10,7 @@ class ProductsService:
         self.api_client = api_client
 
     @allure.step("Получить список товаров")
-    def get_products(self):
+    def get_products(self) -> ProductsResponse:
         response = self.api_client.get("/productsList")
 
         with allure.step("Проверить статус ответа"):
@@ -18,4 +18,5 @@ class ProductsService:
                 f"Ожидали HTTP 200, получили {response.status_code}"
             )
 
-        return response
+        with allure.step("Проверить структуру ответа"):
+            return ProductsResponse.model_validate(response.json())
