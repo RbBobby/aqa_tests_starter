@@ -1,0 +1,155 @@
+name: API Tests and Allure Report
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      run_regress:
+        description: 'Run API Regress tests'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  api-smoke:
+    name: API Smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Run API Smoke
+        run: |
+          python -m pytest tests/tests_api -m "api and smoke" \
+            --alluredir=allure-results/smoke
+
+      - name: Upload Smoke results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-smoke
+          path: allure-results/smoke/
+          if-no-files-found: ignore
+
+  api-regress:
+    name: API Regress
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_regress }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Run API Regress
+        run: |
+          python -m pytest tests/tests_api -m "api and regress" \
+            --alluredir=allure-results/regress
+
+      - name: Upload Regress results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-regress
+          path: allure-results/regress/
+          if-no-files-found: ignore
+
+  ui:
+    name: UI Tests (not implemented)
+    # The project contains no UI tests yet. Keep this job visible but skipped,
+    # rather than producing a misleading successful UI-test run.
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder
+        run: echo "UI tests have not been implemented yet."
+
+  allure-report:
+    name: Generate Allure Report
+    needs: [api-smoke, api-regress, ui]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Download Smoke results
+        # This remains non-blocking if pytest could not create an artifact;
+        # results from the other test job can still form a report.
+        if: needs.api-smoke.result != 'skipped'
+        uses: actions/download-artifact@v4
+        with:
+          name: allure-results-smoke
+          path: allure-results/smoke/
+        continue-on-error: true
+
+      - name: Download Regress results
+        if: needs.api-regress.result != 'skipped'
+        uses: actions/download-artifact@v4
+        with:
+          name: allure-results-regress
+          path: allure-results/regress/
+        continue-on-error: true
+
+      - name: Install Allure CLI
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y default-jre
+          curl --fail --location --output allure.tgz \
+            https://github.com/allure-framework/allure2/releases/download/2.32.0/allure-2.32.0.tgz
+          tar --extract --gzip --file allure.tgz
+          sudo mv allure-2.32.0 /opt/allure
+          sudo ln -s /opt/allure/bin/allure /usr/local/bin/allure
+          allure --version
+
+      - name: Generate Allure HTML report
+        run: |
+          mkdir -p allure-results
+          allure generate allure-results --clean --output allure-report
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: allure-report/
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: allure-report
+    if: always() && needs.allure-report.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Print published report URL
+        run: 'echo "Allure report: ${{ steps.deployment.outputs.page_url }}"'
