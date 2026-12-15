@@ -127,8 +127,21 @@ jobs:
 
       - name: Generate Allure HTML report
         run: |
-          mkdir -p allure-results
-          allure generate allure-results --clean --output allure-report
+          result_dirs=""
+          for directory in allure-results/smoke allure-results/regress; do
+            if find "$directory" -maxdepth 1 -name '*-result.json' -print -quit 2>/dev/null | grep -q .; then
+              result_dirs="$result_dirs $directory"
+            fi
+          done
+
+          if [ -z "$result_dirs" ]; then
+            echo "::error::No Allure test-result files were downloaded."
+            exit 1
+          fi
+
+          # Allure receives each artifact directory directly; it does not rely
+          # on recursive discovery from their shared parent directory.
+          allure generate $result_dirs --clean --output allure-report
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
