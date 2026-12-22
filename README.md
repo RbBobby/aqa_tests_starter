@@ -3,7 +3,7 @@
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requairements.txt
+python -m pip install -r requirements.txt
 ```
 
 ## Запуск тестов
@@ -11,17 +11,30 @@ python -m pip install -r requairements.txt
 Запускайте команды из корня проекта с активированным виртуальным окружением:
 
 ```bash
-python -m pytest
+python -m pytest --alluredir=allure-results --clean-alluredir
 ```
 
 Тесты обращаются к внешнему API automationexercise.com и требуют доступа к сети.
-Allure автоматически сохраняет результаты в `allure-results/`. Перед каждым
-запуском папка очищается, чтобы отчёт содержал только текущий прогон.
+Параметр `--alluredir` сохраняет результаты в `allure-results/`, а
+`--clean-alluredir` очищает предыдущие результаты перед запуском.
 
 Для запуска только smoke-тестов:
 
 ```bash
 python -m pytest -m smoke
+```
+
+## Модели ответов
+
+Для проверки структуры ответа брендов используется Pydantic 2. Метод
+`BrandsService.get_brands()` возвращает `BrandsResponse`: поля доступны через
+`result.responseCode`, `result.brands` и `result.brands[0].brand`.
+Сервис товаров пока возвращает HTTP-объект `Response`.
+
+Проверки моделей без обращения к сети:
+
+```bash
+python -m pytest tests/tests_api/test_brand_models.py -v
 ```
 
 ## Просмотр отчёта Allure
@@ -41,9 +54,3 @@ allure generate allure-results --clean -o allure-report
 ```
 
 Папки `allure-results/` и `allure-report/` исключены из Git.
-=======
-pip3 install -r requirements.txt
-
-## Запуск тестов
-
-python -m pytest -v
