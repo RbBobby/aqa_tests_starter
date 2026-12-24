@@ -1,3 +1,4 @@
+
 import os
 
 import pytest
@@ -18,7 +19,21 @@ def driver():
 
 
 @pytest.fixture
+def driver_edge():
+    options = webdriver.EdgeOptions()
+    options.add_argument("--window-size=1440,1000")
+
+    browser = webdriver.Edge(options=options)
+
+    try:
+        yield browser
+    finally:
+        browser.quit()
+
+
+@pytest.fixture(scope="session")
 def base_url():
-    return os.getenv(
-        "UI_BASE_URL", "https://automationexercise.com"
-    ).rstrip("/")
+    default_url = "https://automationexercise.com"
+    url = os.getenv("UI_BASE_URL", default_url)
+
+    return url.rstrip("/")

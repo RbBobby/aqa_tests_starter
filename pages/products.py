@@ -17,20 +17,22 @@ class ProductPage:
 
     def open(self):
         self.driver.get(self.url)
+
         self.wait.until(
             EC.visibility_of_element_located(self.TITLE)
         )
 
     def search(self, query: str):
-        field = self.wait.until(
+        search_field = self.wait.until(
             EC.element_to_be_clickable(self.FIELD)
         )
-        field.clear()
-        field.send_keys(query)
+        search_field.clear()
+        search_field.send_keys(query)
 
-        self.wait.until(
+        search_button = self.wait.until(
             EC.element_to_be_clickable(self.SUBMIT)
-        ).click()
+        )
+        search_button.click()
 
         self.wait.until(
             EC.text_to_be_present_in_element(
